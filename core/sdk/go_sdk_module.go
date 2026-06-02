@@ -26,7 +26,23 @@ const (
 	// generated code: v1.0.0-beta.12. The engine image's module cache is
 	// seeded for it (engine-dev's goModuleSeed reads it from this file).
 	goSDKLibVersion = "f70383e0aa389216628d304482664359300c9be1"
+
+	// goSDKOfflineEnv, when set to any non-empty value on the engine container,
+	// gives module codegen an empty lib version. Codegen then skips the
+	// `go get dagger.io/dagger@<commit>` step and drops the require from the
+	// generated go.mod, so module init/develop works without network access
+	// to dagger.io.
+	goSDKOfflineEnv = "DAGGER_GO_SDK_OFFLINE"
 )
+
+// goSDKModuleLibVersion is the dagger.io/dagger version module codegen pins,
+// or empty when the offline env var is set.
+func goSDKModuleLibVersion() string {
+	if os.Getenv(goSDKOfflineEnv) != "" {
+		return ""
+	}
+	return goSDKLibVersion
+}
 
 // loadBuiltinGoSDK loads the Go SDK the engine image carries: a Dang module
 // SDK at sdk/runtime in the Go SDK's files (goSDKFiles).
@@ -232,7 +248,7 @@ func goSDKConstructorArgs(ctx context.Context, root *core.Query, config map[stri
 		{Name: "base", Value: dagql.NewID[*core.Container](baseID)},
 		{Name: "goVersion", Value: dagql.String(distconsts.GolangVersion)},
 		{Name: "buildFlags", Value: buildFlags},
-		{Name: "libVersion", Value: dagql.String(goSDKLibVersion)},
+		{Name: "libVersion", Value: dagql.String(goSDKModuleLibVersion())},
 	}
 
 	// Only a module that names its private dependencies, with goprivate in
