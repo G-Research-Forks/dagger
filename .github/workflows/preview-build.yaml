@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - "v1.0"
+      - "preview-build"
 
 jobs:
   preview-build:
