@@ -143,13 +143,22 @@ func generateRlimitOpts(ulimits []*pb.Ulimit) ([]oci.SpecOpts, error) {
 }
 
 // withDefaultProfile sets the default seccomp profile to the spec.
-// Note: must follow the setting of process capabilities
+// Note: must follow the setting of process capabilities. Adds io_uring
+// syscalls.
 func withDefaultProfile() oci.SpecOpts {
-	return func(_ context.Context, _ oci.Client, _ *containers.Container, s *specs.Spec) error {
-		var err error
-		s.Linux.Seccomp, err = seccomp.GetDefaultProfile(s)
-		return err
-	}
+      return func(_ context.Context, _ oci.Client, _ *containers.Container, s *specs.Spec) error {
+              var err error
+              s.Linux.Seccomp, err = seccomp.GetDefaultProfile(s)
+              if err != nil {
+                      return err
+              }
+              // Allow io_uring, as CRI-O's default profile does for the cluster's pods.
+              s.Linux.Seccomp.Syscalls = append(s.Linux.Seccomp.Syscalls, specs.LinuxSyscall{
+                      Names:  []string{"io_uring_setup", "io_uring_enter", "io_uring_register"},
+                      Action: specs.ActAllow,
+              })
+              return nil
+      }
 }
 
 func withROBind(src, dest string) oci.SpecOpts {
