@@ -116,8 +116,10 @@ func (srv *Server) PruneEngineLocalCacheEntries(ctx context.Context, opts core.E
 		if err != nil {
 			return nil, err
 		}
+		prunedAt := time.Now()
 		report, err = srv.engineCache.Prune(ctx, prunePolicies)
 		srv.emitPruneEvent(report.DroppedEdges)
+		srv.localCacheGCStats.record(LocalCacheGCTriggerManual, report, prunedAt)
 		if err != nil {
 			rerr = errors.Join(rerr, fmt.Errorf("failed to prune dagql cache: %w", err))
 		}
@@ -374,8 +376,10 @@ func (srv *Server) pruneLocalCacheLocked(ctx context.Context, reason localCacheG
 				prunePolicies[i].CurrentFreeSpace = dstat.Available
 			}
 
+			prunedAt := time.Now()
 			report, err := srv.engineCache.Prune(ctx, prunePolicies)
 			srv.emitPruneEvent(report.DroppedEdges)
+			srv.localCacheGCStats.record(reason.trigger(), report, prunedAt)
 			if len(report.Entries) > 0 {
 				rerr = errors.Join(rerr, srv.updateRemoteCacheFixturePersistence(func(diagnostics *core.RemoteCacheFixturePersistence) {
 					diagnostics.RemovedPersistedRootCount += len(report.Entries)

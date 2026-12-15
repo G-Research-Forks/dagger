@@ -806,11 +806,13 @@ func (EngineSuite) TestPrometheusMetrics(ctx context.Context, t *testctx.T) {
 
 		// find the lines with metrics we care about testing
 		soughtMetrics := map[string]struct{}{
-			"dagger_connected_clients":                    {},
-			"dagger_dagql_cache_entries":                  {},
-			"dagger_dagql_cache_metadata_estimated_bytes": {},
-			"dagger_local_cache_total_disk_size_bytes":    {},
-			"dagger_local_cache_entries":                  {},
+			"dagger_connected_clients":                                   {},
+			"dagger_dagql_cache_entries":                                 {},
+			"dagger_dagql_cache_metadata_estimated_bytes":                {},
+			"dagger_local_cache_total_disk_size_bytes":                   {},
+			"dagger_local_cache_entries":                                 {},
+			"dagger_local_cache_actively_used_disk_size_bytes":           {},
+			"dagger_local_cache_oldest_entry_last_use_timestamp_seconds": {},
 		}
 		foundMetrics := map[string]float64{}
 		for _, line := range strings.Split(out, "\n") {
@@ -866,6 +868,16 @@ func (EngineSuite) TestPrometheusMetrics(ctx context.Context, t *testctx.T) {
 			case "dagger_local_cache_entries":
 				if num <= 0 {
 					t.Logf("expected dagger_local_cache_entries >= 0, got %v", num)
+					validatedAll = false
+				}
+			case "dagger_local_cache_actively_used_disk_size_bytes":
+				if num < 0 {
+					t.Logf("expected dagger_local_cache_actively_used_disk_size_bytes >= 0, got %v", num)
+					validatedAll = false
+				}
+			case "dagger_local_cache_oldest_entry_last_use_timestamp_seconds":
+				if num <= 0 {
+					t.Logf("expected dagger_local_cache_oldest_entry_last_use_timestamp_seconds > 0, got %v", num)
 					validatedAll = false
 				}
 			default:

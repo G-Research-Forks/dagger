@@ -186,6 +186,7 @@ type Server struct {
 	dagqlCacheMaxEstimatedBytes    int64
 	dagqlCacheTargetEstimatedBytes int64
 	metadataPruneMonitorBlocked    atomic.Bool
+	localCacheGCStats              localCacheGCStatsRecorder
 
 	shutdownCtx    context.Context
 	shutdownCancel context.CancelCauseFunc
